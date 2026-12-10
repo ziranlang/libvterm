@@ -1,0 +1,3 @@
+# Preserve upstream formatting so patches stay easy to review and rebase.
+DisableFormat: true
+SortIncludes: Never

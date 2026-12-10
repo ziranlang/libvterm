@@ -64,6 +64,7 @@ static VTermState *vterm_state_new(VTerm *vt)
 
   state->rows = vt->rows;
   state->cols = vt->cols;
+  state->ambiguous_width_wide = false;
 
   state->mouse_col     = 0;
   state->mouse_row     = 0;
@@ -360,7 +361,7 @@ static int on_text(const char bytes[], size_t len, void *user)
 
     for( ; i < glyph_ends; i++) {
       chars[i - glyph_starts] = codepoints[i];
-      int this_width = vterm_unicode_width(codepoints[i]);
+      int this_width = vterm_unicode_width(codepoints[i], state->ambiguous_width_wide);
 #ifdef DEBUG
       if(this_width < 0) {
         fprintf(stderr, "Text with negative-width codepoint U+%04x\n", codepoints[i]);
@@ -2067,6 +2068,11 @@ VTermState *vterm_obtain_state(VTerm *vt)
   vterm_parser_set_callbacks(vt, &parser_callbacks, state);
 
   return state;
+}
+
+void vterm_state_set_ambiguous_width(VTermState *state, bool wide)
+{
+  state->ambiguous_width_wide = wide;
 }
 
 void vterm_state_reset(VTermState *state, int hard)
