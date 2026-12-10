@@ -11,7 +11,7 @@
 
 /* Some convenient wrappers to make callback functions easier */
 
-static void putglyph(VTermState *state, const uint32_t chars[], int width, VTermPos pos)
+static void putglyph(VTermState *state, const uint32_t chars[], int width, VTermPos pos, uint32_t hyperlink)
 {
   VTermGlyphInfo info = {
     .chars = chars,
@@ -19,6 +19,7 @@ static void putglyph(VTermState *state, const uint32_t chars[], int width, VTerm
     .protected_cell = state->protected_cell,
     .dwl = state->lineinfo[pos.row].doublewidth,
     .dhl = state->lineinfo[pos.row].doubleheight,
+    .hyperlink = hyperlink,
   };
 
   if(state->callbacks && state->callbacks->putglyph)
@@ -338,7 +339,7 @@ static int on_text(const char bytes[], size_t len, void *user)
 #endif
 
       /* Now render it */
-      putglyph(state, state->combine_chars, state->combine_width, state->combine_pos);
+      putglyph(state, state->combine_chars, state->combine_width, state->combine_pos, state->combine_hyperlink);
     }
     else {
       DEBUG_LOG("libvterm: TODO: Skip over split char+combining\n");
@@ -406,7 +407,7 @@ static int on_text(const char bytes[], size_t len, void *user)
       scroll(state, rect, 0, -1);
     }
 
-    putglyph(state, chars, width, state->pos);
+    putglyph(state, chars, width, state->pos, state->hyperlink.current);
 
     if(i == npoints - 1) {
       /* End of the buffer. Save the chars in case we have to combine with
@@ -422,6 +423,7 @@ static int on_text(const char bytes[], size_t len, void *user)
       state->combine_chars[save_i] = 0;
       state->combine_width = width;
       state->combine_pos = state->pos;
+      state->combine_hyperlink = state->hyperlink.current;
     }
 
     if(state->pos.col + width >= THISROWWIDTH(state)) {
@@ -568,6 +570,7 @@ static void savecursor(VTermState *state, int save)
 {
   if(save) {
     state->saved.pos = state->pos;
+    state->saved.hyperlink = state->hyperlink.current;
     state->saved.mode.cursor_visible = state->mode.cursor_visible;
     state->saved.mode.cursor_blink   = state->mode.cursor_blink;
     state->saved.mode.cursor_shape   = state->mode.cursor_shape;
@@ -578,6 +581,7 @@ static void savecursor(VTermState *state, int save)
     VTermPos oldpos = state->pos;
 
     state->pos = state->saved.pos;
+    state->hyperlink.current = state->saved.hyperlink;
 
     settermprop_bool(state, VTERM_PROP_CURSORVISIBLE, state->saved.mode.cursor_visible);
     settermprop_bool(state, VTERM_PROP_CURSORBLINK,   state->saved.mode.cursor_blink);
@@ -650,7 +654,7 @@ static int on_escape(const char *bytes, size_t len, void *user)
         uint32_t E[] = { 'E', 0 };
         for(pos.row = 0; pos.row < state->rows; pos.row++)
           for(pos.col = 0; pos.col < ROWWIDTH(state, pos.row); pos.col++)
-            putglyph(state, E, 1, pos);
+            putglyph(state, E, 1, pos, 0);
         break;
       }
 
@@ -1236,7 +1240,7 @@ static int on_csi(const char *leader, const long args[], int argcount, const cha
     col = state->pos.col + count;
     UBOUND(col, row_width);
     while (state->pos.col < col) {
-      putglyph(state, state->combine_chars, state->combine_width, state->pos);
+      putglyph(state, state->combine_chars, state->combine_width, state->pos, state->combine_hyperlink);
       state->pos.col += state->combine_width;
     }
     if (state->pos.col + state->combine_width >= row_width) {
@@ -1775,6 +1779,39 @@ static void osc_selection(VTermState *state, VTermStringFragment frag)
   }
 }
 
+static void osc_hyperlink(VTermState *state, VTermStringFragment frag)
+{
+  if(frag.initial) {
+    state->hyperlink.in_uri = false;
+    state->hyperlink.too_long = false;
+    state->hyperlink.len = 0;
+  }
+
+  if(!state->hyperlink.in_uri) {
+    const char *separator = frag.len ? memchr(frag.str, ';', frag.len) : NULL;
+    if(!separator)
+      return;
+    size_t skip = separator + 1 - frag.str;
+    state->hyperlink.in_uri = true;
+    frag.str += skip;
+    frag.len -= skip;
+  }
+
+  if(frag.len > sizeof(state->hyperlink.uri) - state->hyperlink.len)
+    state->hyperlink.too_long = true;
+  else if(frag.len && !state->hyperlink.too_long) {
+    memcpy(state->hyperlink.uri + state->hyperlink.len, frag.str, frag.len);
+    state->hyperlink.len += frag.len;
+  }
+
+  if(frag.final) {
+    state->hyperlink.current = 0;
+    if(state->hyperlink.len && !state->hyperlink.too_long)
+      state->hyperlink.current = state->hyperlink.callback(state->hyperlink.uri,
+          state->hyperlink.len, state->hyperlink.user);
+  }
+}
+
 static int on_osc(int command, VTermStringFragment frag, void *user)
 {
   VTermState *state = user;
@@ -1793,18 +1830,23 @@ static int on_osc(int command, VTermStringFragment frag, void *user)
       settermprop_string(state, VTERM_PROP_TITLE, frag);
       return 1;
 
+    case 8:
+      if(state->hyperlink.callback) {
+        osc_hyperlink(state, frag);
+        return 1;
+      }
+      break;
+
     case 52:
       if(state->selection.callbacks)
         osc_selection(state, frag);
 
       return 1;
 
-    default:
-      if(state->fallbacks && state->fallbacks->osc)
-        if((*state->fallbacks->osc)(command, frag, state->fbdata))
-          return 1;
   }
 
+  if(state->fallbacks && state->fallbacks->osc)
+    return (*state->fallbacks->osc)(command, frag, state->fbdata);
   return 0;
 }
 
@@ -2075,8 +2117,21 @@ void vterm_state_set_ambiguous_width(VTermState *state, bool wide)
   state->ambiguous_width_wide = wide;
 }
 
+void vterm_state_set_hyperlink_callback(VTermState *state, VTermHyperlinkCallback callback, void *user)
+{
+  state->hyperlink.callback = callback;
+  state->hyperlink.user = user;
+  state->hyperlink.current = 0;
+  state->hyperlink.in_uri = false;
+  state->saved.hyperlink = 0;
+  state->combine_hyperlink = 0;
+}
+
 void vterm_state_reset(VTermState *state, int hard)
 {
+  state->hyperlink.current = 0;
+  state->saved.hyperlink = 0;
+  state->combine_hyperlink = 0;
   state->scrollregion_top = 0;
   state->scrollregion_bottom = -1;
   state->scrollregion_left = 0;

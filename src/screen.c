@@ -39,6 +39,7 @@ typedef struct
 {
   uint32_t chars[VTERM_MAX_CHARS_PER_CELL];
   ScreenPen pen;
+  uint32_t hyperlink;
 } ScreenCell;
 
 struct VTermScreen
@@ -77,6 +78,7 @@ static inline void clearcell(const VTermScreen *screen, ScreenCell *cell)
 {
   cell->chars[0] = 0;
   cell->pen = screen->pen;
+  cell->hyperlink = 0;
 }
 
 static inline ScreenCell *getcell(const VTermScreen *screen, int row, int col)
@@ -185,9 +187,15 @@ static int putglyph(VTermGlyphInfo *info, VTermPos pos, void *user)
   }
   if(i < VTERM_MAX_CHARS_PER_CELL)
     cell->chars[i] = 0;
+  cell->hyperlink = info->hyperlink;
 
-  for(int col = 1; col < info->width; col++)
-    getcell(screen, pos.row, pos.col + col)->chars[0] = (uint32_t)-1;
+  for(int col = 1; col < info->width; col++) {
+    ScreenCell *tail = getcell(screen, pos.row, pos.col + col);
+    if(!tail)
+      break;
+    tail->chars[0] = (uint32_t)-1;
+    tail->hyperlink = info->hyperlink;
+  }
 
   VTermRect rect = {
     .start_row = pos.row,
@@ -195,6 +203,13 @@ static int putglyph(VTermGlyphInfo *info, VTermPos pos, void *user)
     .start_col = pos.col,
     .end_col   = pos.col+info->width,
   };
+
+  // A write can replace the head of a wide glyph without writing its tail.
+  ScreenCell *next = getcell(screen, pos.row, rect.end_col);
+  if(info->width > 0 && next && next->chars[0] == (uint32_t)-1) {
+    clearcell(screen, next);
+    rect.end_col++;
+  }
 
   cell->pen.protected_cell = info->protected_cell;
   cell->pen.dwl            = info->dwl;
@@ -281,6 +296,7 @@ static int erase_internal(VTermRect rect, int selective, void *user)
         continue;
 
       cell->chars[0] = 0;
+      cell->hyperlink = 0;
       cell->pen = (ScreenPen){
         /* Only copy .fg and .bg; leave things like rv in reset state */
         .fg = screen->pen.fg,
@@ -704,9 +720,12 @@ static void resize_buffer(VTermScreen *screen, int bufidx, int new_rows, int new
 
         dst->pen.fg = src->fg;
         dst->pen.bg = src->bg;
+        dst->hyperlink = src->hyperlink;
 
-        if(src->width == 2 && pos.col < (new_cols-1))
+        if(src->width == 2 && pos.col < (new_cols-1)) {
           (dst + 1)->chars[0] = (uint32_t) -1;
+          (dst + 1)->hyperlink = src->hyperlink;
+        }
       }
       for( ; pos.col < new_cols; pos.col++)
         clearcell(screen, &new_buffer[pos.row * new_cols + pos.col]);
@@ -996,6 +1015,12 @@ int vterm_screen_get_cell(const VTermScreen *screen, VTermPos pos, VTermScreenCe
 
   cell->fg = intcell->pen.fg;
   cell->bg = intcell->pen.bg;
+  cell->hyperlink = intcell->hyperlink;
+  if(intcell->chars[0] == (uint32_t)-1) {
+    ScreenCell *head = getcell(screen, pos.row, pos.col - 1);
+    if(!head || !head->chars[0] || head->chars[0] == (uint32_t)-1 || head->hyperlink != cell->hyperlink)
+      cell->hyperlink = 0;
+  }
 
   if(pos.col < (screen->cols - 1) &&
      getcell(screen, pos.row, pos.col + 1)->chars[0] == (uint32_t)-1)

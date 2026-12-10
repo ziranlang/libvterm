@@ -105,6 +105,17 @@ struct VTermState
   size_t combine_chars_size; // Number of ELEMENTS in the above
   int combine_width; // The width of the glyph above
   VTermPos combine_pos;   // Position before movement
+  uint32_t combine_hyperlink;
+
+  struct {
+    VTermHyperlinkCallback callback;
+    void *user;
+    uint32_t current;
+    bool in_uri;
+    bool too_long;
+    size_t len;
+    char uri[4096];
+  } hyperlink;
 
   struct {
     unsigned int keypad:1;
@@ -140,6 +151,7 @@ struct VTermState
   struct {
     VTermPos pos;
     struct VTermPen pen;
+    uint32_t hyperlink;
 
     struct {
       unsigned int cursor_visible:1;

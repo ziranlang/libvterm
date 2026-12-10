@@ -295,6 +295,7 @@ typedef struct {
   unsigned int    protected_cell:1;  /* DECSCA-protected against DECSEL/DECSED */
   unsigned int    dwl:1;             /* DECDWL or DECDHL double-width line */
   unsigned int    dhl:2;             /* DECDHL double-height line (1=top 2=bottom) */
+  uint32_t        hyperlink;         /* application-defined OSC 8 identifier, or zero */
 } VTermGlyphInfo;
 
 typedef struct {
@@ -471,6 +472,12 @@ void vterm_state_set_palette_color(VTermState *state, int index, const VTermColo
 void vterm_state_set_bold_highbright(VTermState *state, int bold_is_highbright);
 /* Interpret East Asian Ambiguous characters in subsequent text as two columns. */
 void vterm_state_set_ambiguous_width(VTermState *state, bool wide);
+/* Assign an ID to each OSC 8 URI. Return zero to leave the text unlinked.
+ * A URI points to temporary storage and is not NUL-terminated. IDs remain in
+ * cells until they are overwritten or erased. With no callback, OSC 8 is
+ * delivered to the unrecognised OSC fallback. */
+typedef uint32_t (*VTermHyperlinkCallback)(const char *uri, size_t len, void *user);
+void vterm_state_set_hyperlink_callback(VTermState *state, VTermHyperlinkCallback callback, void *user);
 int  vterm_state_get_penattr(const VTermState *state, VTermAttr attr, VTermValue *val);
 int  vterm_state_set_termprop(VTermState *state, VTermProp prop, VTermValue *val);
 void vterm_state_focus_in(VTermState *state);
@@ -531,6 +538,7 @@ typedef struct {
   char     width;
   VTermScreenCellAttrs attrs;
   VTermColor fg, bg;
+  uint32_t hyperlink; /* application-defined OSC 8 identifier, or zero */
 } VTermScreenCell;
 
 typedef struct {
