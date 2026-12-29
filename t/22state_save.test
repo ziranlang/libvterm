@@ -94,6 +94,29 @@ PUSH "\e[8;8H\e7\e[?47l"
 PUSH "\e8"
   ?cursor = 2,4
 
+!Edits with a pending wrap
+PUSH "\e[1;80Ha\e[K"
+PUSH "b"
+  ?cursor = 1,1
+PUSH "\e[1;80Ha\e[Jb"
+  ?cursor = 0,79
+PUSH "\e[1;80Ha\e[1Kb"
+  ?cursor = 0,79
+PUSH "\e[1;80Ha\e[Pb"
+  ?cursor = 0,79
+PUSH "\e[1;80Ha\e[\@b"
+  ?cursor = 0,79
+PUSH "\e[1;80Ha\e[Xb"
+  ?cursor = 0,79
+
+!DECSTR keeps the saved cursor
+PUSH "\e[4;4H\e7\e[H\e[!p"
+  settermprop 1 true
+  settermprop 2 true
+  settermprop 7 1
+PUSH "\e8"
+  ?cursor = 3,3
+
 !DECRC after a reset goes home
 RESET
   settermprop 1 true

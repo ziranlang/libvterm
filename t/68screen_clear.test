@@ -1,0 +1,28 @@
+INIT
+WANTSTATE
+WANTSCREEN ab
+
+!ED 2 only erases by default
+RESET
+PUSH "one\r\ntwo\e[2J"
+  ?cursor = 1,3
+  ?screen_text 0,0,1,80 =
+
+!ED 2 scrolls the written rows away on request
+WANTSCREEN k
+RESET
+PUSH "one\r\n\r\nthree\e[2J"
+  sb_pushline 80 = 6F 6E 65
+  sb_pushline 80 =
+  sb_pushline 80 = 74 68 72 65 65
+  ?cursor = 2,5
+  ?screen_text 0,0,3,80 = 0x0a,0x0a
+PUSH "\e[2J"
+
+!Selective erase and the alternate screen keep nothing
+PUSH "\e[Hone\e[?2J\e[?1049hfull\e[2J\e[?1049l"
+
+!Margins do not limit it
+RESET
+PUSH "one\e[3;6r\e[2J"
+  sb_pushline 80 = 6F 6E 65

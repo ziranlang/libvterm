@@ -42,6 +42,7 @@ struct VTermScreen
   unsigned int global_reverse : 1;
   unsigned int reflow : 1;
   unsigned int scroll_batch : 1;
+  unsigned int keep_cleared : 1;
 
   /* Primary and Altscreen. buffers[1] is lazily allocated as needed */
   ScreenRow *buffers[2];
@@ -988,6 +989,23 @@ static int tab(VTermPos pos, int columns, void *user)
   return 1;
 }
 
+static int clear(void *user)
+{
+  VTermScreen *screen = user;
+
+  if(!screen->keep_cleared || screen->buffer != screen->buffers[BUFIDX_PRIMARY])
+    return 0;
+
+  for(int row = screen->rows; row > 0; row--)
+    for(int col = 0; col < screen->cols; col++) {
+      const ScreenCell *cell = getcell(screen, row - 1, col);
+      if(cell->chars[0] || cell->chars[1])
+        return row;
+    }
+
+  return 0;
+}
+
 static int copyrect(VTermPos dest, VTermRect src, void *user)
 {
   VTermScreen *screen = user;
@@ -1028,6 +1046,7 @@ static VTermStateCallbacks state_cbs = {
   .reset       = &reset,
   .tab         = &tab,
   .copyrect    = &copyrect,
+  .clear       = &clear,
 };
 
 static bool can_batch_lines(const VTermScreen *screen, const VTermState *state)
@@ -1328,6 +1347,11 @@ VTermScreen *vterm_obtain_screen(VTerm *vt)
 void vterm_screen_enable_scroll_batch(VTermScreen *screen, bool enable)
 {
   screen->scroll_batch = enable;
+}
+
+void vterm_screen_keep_cleared(VTermScreen *screen, bool keep)
+{
+  screen->keep_cleared = keep;
 }
 
 void vterm_screen_enable_reflow(VTermScreen *screen, bool reflow)

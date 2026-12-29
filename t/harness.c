@@ -755,6 +755,9 @@ int main(int argc, char **argv)
         case 'r':
           vterm_screen_enable_reflow(screen, sense);
           break;
+        case 'k':
+          vterm_screen_keep_cleared(screen, sense);
+          break;
         default:
           fprintf(stderr, "Unrecognised WANTSCREEN flag '%c'\n", line[i]);
         }
