@@ -27,9 +27,6 @@ PUSH "\e[22;4m"
 
 !Restore
 PUSH "\e[?1048l"
-  settermprop 1 true
-  settermprop 2 true
-  settermprop 7 1
   ?cursor = 1,1
   ?pen bold = on
   ?pen underline = 0
@@ -41,9 +38,6 @@ PUSH "\e[2;2H\e7"
 PUSH "\e[5;5H"
   ?cursor = 4,4
 PUSH "\e8"
-  settermprop 1 true
-  settermprop 2 true
-  settermprop 7 1
   ?cursor = 1,1
 
 !Save twice, restore twice happens on both edge transitions
@@ -51,16 +45,10 @@ PUSH "\e[2;10H\e[?1048h\e[6;10H\e[?1048h"
 PUSH "\e[H"
   ?cursor = 0,0
 PUSH "\e[?1048l"
-  settermprop 1 true
-  settermprop 2 true
-  settermprop 7 1
   ?cursor = 5,9
 PUSH "\e[H"
   ?cursor = 0,0
 PUSH "\e[?1048l"
-  settermprop 1 true
-  settermprop 2 true
-  settermprop 7 1
   ?cursor = 5,9
 
 !SCOSC and SCORC
@@ -69,7 +57,47 @@ RESET
   settermprop 2 true
   settermprop 7 1
 PUSH "\e[5;6H\e[s\e[9;9H\e[u"
+  ?cursor = 4,5
+
+!DECSC keeps the character sets, origin mode, the reverse screen and a pending wrap
+PUSH "\e(0\e7\e(B\e8"
+WANTSTATE g
+PUSH "q\e(B"
+  putglyph 0x2500 1 4,5
+WANTSTATE -g
+PUSH "\e[3;6r\e[?6h\e7\e[?6l\e8\e[2;2H"
+  ?cursor = 3,1
+PUSH "\e[?6l\e[r\e[?5h"
+  settermprop 6 true
+PUSH "\e7\e[?5l"
+  settermprop 6 false
+PUSH "\e8"
+  settermprop 6 true
+PUSH "\e[?5l"
+  settermprop 6 false
+PUSH "\e[2;80Hx\e7\e[H\e8y"
+  ?cursor = 2,1
+PUSH "\e[2;80Hx\e[?1048h\e[H\e[?1048ly"
+  ?cursor = 2,1
+
+!DECRC leaves the cursor's visibility and shape
+PUSH "\e7\e[?25l"
+  settermprop 1 false
+PUSH "\e8\e[?25h"
+  settermprop 1 true
+
+!Each screen has a saved cursor
+PUSH "\e[3;5H\e7\e[?47h"
+  settermprop 3 true
+PUSH "\e[8;8H\e7\e[?47l"
+  settermprop 3 false
+PUSH "\e8"
+  ?cursor = 2,4
+
+!DECRC after a reset goes home
+RESET
   settermprop 1 true
   settermprop 2 true
   settermprop 7 1
-  ?cursor = 4,5
+PUSH "\e[4;4H\e8"
+  ?cursor = 0,0
