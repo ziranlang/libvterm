@@ -414,6 +414,14 @@ static int scrollrect(VTermRect rect, int downward, int rightward, void *user)
 {
   VTermScreen *screen = user;
 
+  /* A move keeps the rows above it. Here nothing is left to move. */
+  if(downward >= rect.end_row - rect.start_row &&
+     screen->callbacks && screen->callbacks->sb_pushline &&
+     rect.start_row == 0 && rect.start_col == 0 && rect.end_col == screen->cols &&
+     screen->buffer == screen->buffers[BUFIDX_PRIMARY])
+    for(int row = 0; row < rect.end_row; row++)
+      sb_pushline_from_row(screen, row);
+
   if(screen->damage_merge != VTERM_DAMAGE_SCROLL) {
     vterm_scroll_rect(rect, downward, rightward,
         moverect_internal, erase_internal, screen);

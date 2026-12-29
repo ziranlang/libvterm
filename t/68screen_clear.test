@@ -26,3 +26,29 @@ PUSH "\e[Hone\e[?2J\e[?1049hfull\e[2J\e[?1049l"
 RESET
 PUSH "one\e[3;6r\e[2J"
   sb_pushline 80 = 6F 6E 65
+
+!A full screen is kept as well
+RESIZE 3,80
+RESET
+PUSH "1\r\n2\r\n3\e[2J"
+  sb_pushline 80 = 31
+  sb_pushline 80 = 32
+  sb_pushline 80 = 33
+PUSH "\e[H4\r\n5\r\n6\e[9S"
+  sb_pushline 80 = 34
+  sb_pushline 80 = 35
+  sb_pushline 80 = 36
+
+!A reset leaves and clears the alternate screen
+RESET
+PUSH "main\e[?1049halt\ec"
+  sb_clear
+  ?screen_text 0,0,3,80 = 0x0a,0x0a
+PUSH "\e[?47h\e[?47l"
+  ?screen_text 0,0,3,80 = 0x0a,0x0a
+
+!A soft reset stays there
+PUSH "main\e[?1049halt\e[!p\e[1;1H"
+  ?screen_text 0,0,1,80 = 0x20,0x20,0x20,0x20,0x61,0x6c,0x74
+PUSH "\e[?1049l"
+  ?screen_text 0,0,1,80 = 0x6d,0x61,0x69,0x6e
