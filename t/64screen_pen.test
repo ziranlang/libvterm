@@ -69,3 +69,32 @@ SETDEFAULTCOL rgb(252,253,254)
 SETDEFAULTCOL rgb(250,250,250) rgb(10,20,30)
   ?screen_cell 0,0  = {0x41} width=1 attrs={} fg=rgb(250,250,250) bg=rgb(10,20,30)
   ?screen_cell 0,3  = {0x44} width=1 attrs={} fg=rgb(224,0,0) bg=rgb(10,20,30)
+
+!Faint, overline and underline styles
+RESET
+PUSH "\e[2mA\e[1mB\e[22mC\e[53mD\e[55mE\e[4:4mF\e[4:5mG\e[4:0mH"
+  ?screen_cell 0,0  = {0x41} width=1 attrs={f} fg=rgb(250,250,250) bg=rgb(10,20,30)
+  ?screen_cell 0,1  = {0x42} width=1 attrs={Bf} fg=rgb(250,250,250) bg=rgb(10,20,30)
+  ?screen_cell 0,2  = {0x43} width=1 attrs={} fg=rgb(250,250,250) bg=rgb(10,20,30)
+  ?screen_cell 0,3  = {0x44} width=1 attrs={O} fg=rgb(250,250,250) bg=rgb(10,20,30)
+  ?screen_cell 0,4  = {0x45} width=1 attrs={} fg=rgb(250,250,250) bg=rgb(10,20,30)
+  ?screen_cell 0,5  = {0x46} width=1 attrs={U4} fg=rgb(250,250,250) bg=rgb(10,20,30)
+  ?screen_cell 0,6  = {0x47} width=1 attrs={U5} fg=rgb(250,250,250) bg=rgb(10,20,30)
+  ?screen_cell 0,7  = {0x48} width=1 attrs={} fg=rgb(250,250,250) bg=rgb(10,20,30)
+
+!Underline colour leaves the text and its blinking alone
+RESET
+PUSH "\e[4;58;5;231mA\e[58:2::255:0:0mB\e[58;2;0;255;0mC\e[59mD"
+  ?screen_cell 0,0  = {0x41} width=1 attrs={U1C1000} fg=rgb(250,250,250) bg=rgb(10,20,30)
+  ?screen_cell 0,1  = {0x42} width=1 attrs={U1C901} fg=rgb(250,250,250) bg=rgb(10,20,30)
+  ?screen_cell 0,2  = {0x43} width=1 attrs={U1C91} fg=rgb(250,250,250) bg=rgb(10,20,30)
+  ?screen_cell 0,3  = {0x44} width=1 attrs={U1} fg=rgb(250,250,250) bg=rgb(10,20,30)
+
+!Colon colours with and without a colour space
+RESET
+PUSH "\e[38:2::1:2:3mA\e[38:2:4:5:6mB\e[38;2;7;8;9mC\e[38:5:200mD\e[38:5:240mE"
+  ?screen_cell 0,0  = {0x41} width=1 attrs={} fg=rgb(1,2,3) bg=rgb(10,20,30)
+  ?screen_cell 0,1  = {0x42} width=1 attrs={} fg=rgb(4,5,6) bg=rgb(10,20,30)
+  ?screen_cell 0,2  = {0x43} width=1 attrs={} fg=rgb(7,8,9) bg=rgb(10,20,30)
+  ?screen_cell 0,3  = {0x44} width=1 attrs={} fg=rgb(255,0,215) bg=rgb(10,20,30)
+  ?screen_cell 0,4  = {0x45} width=1 attrs={} fg=rgb(88,88,88) bg=rgb(10,20,30)

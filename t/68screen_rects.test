@@ -1,0 +1,57 @@
+INIT
+UTF8 1
+WANTSCREEN
+
+!DECFRA fills
+RESET
+PUSH "\e[88;2;3;3;5\$x"
+  ?screen_row 0 = ""
+  ?screen_row 1 = "  XXX"
+  ?screen_row 2 = "  XXX"
+PUSH "\e[6n"
+  output "\e[1;1R"
+
+!DECFRA refuses control characters and empty rectangles
+RESET
+PUSH "\e[7;1;1;2;2\$x\e[88;3;1;2;2\$x"
+  ?screen_row 0 = ""
+
+!DECERA erases to the edges by default
+RESET
+PUSH "ABCDE\r\nFGHIJ\e[1;2;1;3\$z\e[2;4\$z"
+  ?screen_row 0 = "A  DE"
+  ?screen_row 1 = "FGH"
+
+!DECSERA keeps protected cells
+RESET
+PUSH "A\e[1\"qB\e[0\"qC\e[\${"
+  ?screen_row 0 = " B"
+
+!DECCRA copies, also over itself
+RESET
+PUSH "ABCDE\r\nFGHIJ\r\nKLMNO\e[1;1;2;2;1;4;8;1\$v"
+  ?screen_row 3 = "       AB"
+  ?screen_row 4 = "       FG"
+PUSH "\e[1;1;3;5;1;2;2;1\$v"
+  ?screen_row 0 = "ABCDE"
+  ?screen_row 1 = "FABCDE"
+  ?screen_row 2 = "KFGHIJ"
+  ?screen_row 3 = " KLMNO AB"
+
+!DECCRA cuts at the edge and splits no wide glyph
+RESET
+PUSH "\e[1;79Hxy\e[1;78;1;80;1;2;79;1\$v"
+  ?screen_cell 1,79 = {0x78} width=1 attrs={} fg=rgb(240,240,240) bg=rgb(0,0,0)
+  ?screen_cell 2,0 = {} width=1 attrs={} fg=rgb(240,240,240) bg=rgb(0,0,0)
+RESET
+PUSH "\xEF\xBC\x90z\e[1;2;1;3;1;2;1;1\$v"
+  ?screen_row 1 = " z"
+  ?screen_cell 1,0 = {} width=1 attrs={} fg=rgb(240,240,240) bg=rgb(0,0,0)
+
+!Rectangles follow the margins in origin mode
+RESET
+PUSH "\e[3;5r\e[?6h\e[88;1;1;9;2\$x\e[?6l\e[r"
+  ?screen_row 1 = ""
+  ?screen_row 2 = "XX"
+  ?screen_row 4 = "XX"
+  ?screen_row 5 = ""

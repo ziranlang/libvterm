@@ -1,0 +1,21 @@
+INIT
+WANTSCREEN
+
+!A tab over blank cells stays in the first of them
+RESET
+PUSH "ab\tc\t"
+  ?screen_cell 0,2 = {tab 6} width=1 attrs={} fg=rgb(240,240,240) bg=rgb(0,0,0)
+  ?screen_cell 0,3 = {} width=1 attrs={} fg=rgb(240,240,240) bg=rgb(0,0,0)
+  ?screen_cell 0,9 = {tab 7} width=1 attrs={} fg=rgb(240,240,240) bg=rgb(0,0,0)
+
+!A tab over text or before text does not
+RESET
+PUSH "abcdefghijkl\r\tX\r\n\e[2;20Hz\r\t"
+  ?screen_cell 0,0 = {0x61} width=1 attrs={} fg=rgb(240,240,240) bg=rgb(0,0,0)
+  ?screen_cell 1,0 = {} width=1 attrs={} fg=rgb(240,240,240) bg=rgb(0,0,0)
+
+!Text and erasing replace a tab
+RESET
+PUSH "\t\r \r\n\t\e[2K"
+  ?screen_cell 0,0 = {0x20} width=1 attrs={} fg=rgb(240,240,240) bg=rgb(0,0,0)
+  ?screen_cell 1,0 = {} width=1 attrs={} fg=rgb(240,240,240) bg=rgb(0,0,0)

@@ -62,3 +62,14 @@ PUSH "\e[?1048l"
   settermprop 2 true
   settermprop 7 1
   ?cursor = 5,9
+
+!SCOSC and SCORC
+RESET
+  settermprop 1 true
+  settermprop 2 true
+  settermprop 7 1
+PUSH "\e[5;6H\e[s\e[9;9H\e[u"
+  settermprop 1 true
+  settermprop 2 true
+  settermprop 7 1
+  ?cursor = 4,5

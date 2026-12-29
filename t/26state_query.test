@@ -4,7 +4,7 @@ WANTSTATE
 !DA
 RESET
 PUSH "\e[c"
-  output "\e[?1;2c"
+  output "\e[?61;21;22;28c"
 
 !XTVERSION
 RESET
@@ -24,7 +24,7 @@ PUSH "\e[10;10H\e[6n"
 
 !DECCPR
 PUSH "\e[?6n"
-  output "\e[?10;10R"
+  output "\e[?10;10;1R"
 
 !DECRQSS on DECSCUSR
 PUSH "\e[3 q"
@@ -34,27 +34,67 @@ PUSH "\eP\$q q\e\\"
 !DECRQSS on SGR
 PUSH "\e[1;5;7m"
 PUSH "\eP\$qm\e\\"
-  output "\eP1\$r1;5;7m\e\\"
+  output "\eP1\$r0;1;5;7m\e\\"
 
 !DECRQSS on SGR ANSI colours
 PUSH "\e[0;31;42m"
 PUSH "\eP\$qm\e\\"
-  output "\eP1\$r31;42m\e\\"
+  output "\eP1\$r0;31;42m\e\\"
 
 !DECRQSS on SGR ANSI hi-bright colours
 PUSH "\e[0;93;104m"
 PUSH "\eP\$qm\e\\"
-  output "\eP1\$r93;104m\e\\"
+  output "\eP1\$r0;93;104m\e\\"
 
 !DECRQSS on SGR 256-palette colours
 PUSH "\e[0;38:5:56;48:5:78m"
 PUSH "\eP\$qm\e\\"
-  output "\eP1\$r38:5:56;48:5:78m\e\\"
+  output "\eP1\$r0;38:5:56;48:5:78m\e\\"
 
 !DECRQSS on SGR RGB8 colours
 PUSH "\e[0;38:2:24:68:112;48:2:13:57:101m"
 PUSH "\eP\$qm\e\\"
-  output "\eP1\$r38:2:24:68:112;48:2:13:57:101m\e\\"
+  output "\eP1\$r0;38:2::24:68:112;48:2::13:57:101m\e\\"
+
+!DECRQSS on every other SGR attribute
+PUSH "\e[0;2;3;4:5;9;53;58:5:1m"
+PUSH "\eP\$qm\e\\"
+  output "\eP1\$r0;2;3;4:5;9;53m\e\\"
+PUSH "\e[m"
+PUSH "\eP\$qm\e\\"
+  output "\eP1\$r0m\e\\"
+
+!CPR in origin mode
+RESET
+PUSH "\e[3;9r\e[?6h\e[2;2H\e[6n"
+  output "\e[2;2R"
+RESET
+
+!DECDSR without devices
+PUSH "\e[?15n\e[?26n\e[?55n\e[?62n\e[?63;7n\e[?5n"
+  output "\e[?13n"
+  output "\e[?27;0;0;5n"
+  output "\e[?53n"
+  output "\e[0*{"
+  output "\eP7!~0000\e\\"
+
+!DECRQM
+PUSH "\e[4\$p\e[20h\e[20\$p\e[30\$p"
+  output "\e[4;2\$y"
+  output "\e[20;1\$y"
+  output "\e[30;0\$y"
+PUSH "\e[?8\$p\e[?1007\$p\e[?1007l\e[?1007\$p\e[?66h\e[?66\$p"
+  output "\e[?8;3\$y"
+  output "\e[?1007;1\$y"
+  output "\e[?1007;2\$y"
+  output "\e[?66;1\$y"
+PUSH "\e[?47\$p\e[?9h\e[?9\$p\e[?1000\$p\e[?1000h\e[?9\$p\e[?1000\$p"
+  output "\e[?47;2\$y"
+  output "\e[?9;1\$y"
+  output "\e[?1000;2\$y"
+  output "\e[?9;2\$y"
+  output "\e[?1000;1\$y"
+RESET
 
 !S8C1T on DSR
 PUSH "\e G"

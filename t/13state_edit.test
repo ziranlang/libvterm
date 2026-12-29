@@ -76,9 +76,8 @@ PUSH "A\r\nC"
   ?cursor = 1,1
 PUSH "\e[L"
   scrollrect 1..25,0..80 => -1,+0
-  # TODO: ECMA-48 says we should move to line home, but neither xterm nor
-  # xfce4-terminal do this
-  ?cursor = 1,1
+  # ECMA-48: line home, as DEC terminals and current VTE do
+  ?cursor = 1,0
 PUSH "\rB"
   ?cursor = 1,1
 PUSH "\e[3L"

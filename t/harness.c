@@ -422,6 +422,9 @@ static struct {
   int font;
   int small;
   int baseline;
+  int faint;
+  int overline;
+  int underline_color;
   VTermColor foreground;
   VTermColor background;
 } state_pen;
@@ -457,6 +460,15 @@ static int state_setpenattr(VTermAttr attr, VTermValue *val, void *user)
     break;
   case VTERM_ATTR_BASELINE:
     state_pen.baseline = val->number;
+    break;
+  case VTERM_ATTR_FAINT:
+    state_pen.faint = val->boolean;
+    break;
+  case VTERM_ATTR_OVERLINE:
+    state_pen.overline = val->boolean;
+    break;
+  case VTERM_ATTR_UNDERLINE_COLOR:
+    state_pen.underline_color = val->number;
     break;
   case VTERM_ATTR_FOREGROUND:
     state_pen.foreground = val->color;
@@ -1154,6 +1166,8 @@ int main(int argc, char **argv)
         for(int i = 0; i < VTERM_MAX_CHARS_PER_CELL && cell.chars[i]; i++) {
           printf("%s0x%x", i ? "," : "", cell.chars[i]);
         }
+        if(!cell.chars[0] && cell.chars[1])
+          printf("tab %d", cell.chars[1]);
         printf("} width=%d attrs={", cell.width);
         if(cell.attrs.bold)      printf("B");
         if(cell.attrs.underline) printf("U%d", cell.attrs.underline);
@@ -1162,6 +1176,9 @@ int main(int argc, char **argv)
         if(cell.attrs.reverse)   printf("R");
         if(cell.attrs.font)      printf("F%d", cell.attrs.font);
         if(cell.attrs.small)     printf("S");
+        if(cell.attrs.faint)     printf("f");
+        if(cell.attrs.overline)  printf("O");
+        if(cell.attrs.underline_color) printf("C%d", cell.attrs.underline_color);
         if(cell.attrs.baseline)  printf(
             cell.attrs.baseline == VTERM_BASELINE_RAISE ? "^" :
                                                           "_");

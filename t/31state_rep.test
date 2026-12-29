@@ -126,3 +126,14 @@ PUSH "a\e[1000bb"
   putglyph 0x61 1 0,79
   putglyph 0x62 1 1,0
 
+
+!REP of a wide glyph counts glyphs and ends before a half
+RESET
+PUSH "\xEF\xBC\x90\e[2b"
+  putglyph 0xff10 2 0,0
+  putglyph 0xff10 2 0,2
+  putglyph 0xff10 2 0,4
+PUSH "\e[1;76H\xEF\xBC\x90\e[9b"
+  putglyph 0xff10 2 0,75
+  putglyph 0xff10 2 0,77
+  ?cursor = 0,79

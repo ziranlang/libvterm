@@ -30,6 +30,10 @@ PUSH "\e[?12\$p"
 PUSH "\e[3 q"
   settermprop 2 true
   settermprop 7 2
+PUSH "\e[ q\eP\$q q\e\\"
+  settermprop 2 true
+  settermprop 7 0
+  output "\eP1\$r0 q\e\\"
 
 !Title
 PUSH "\e]2;Here is my title\a"

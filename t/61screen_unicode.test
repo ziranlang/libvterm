@@ -45,3 +45,10 @@ RESET
 PUSH "\e[80G\xEF\xBC\x90"
   ?screen_cell 0,79 = {} width=1 attrs={} fg=rgb(240,240,240) bg=rgb(0,0,0)
   ?screen_cell 1,0 = {0xff10} width=2 attrs={} fg=rgb(240,240,240) bg=rgb(0,0,0)
+
+!An escape sequence ends an unfinished character
+RESET
+PUSH "a\xC3"
+PUSH "\e[1mb\xE2\x82\nc"
+  ?screen_text 0,0,1,80 = 0x61,0xef,0xbf,0xbd,0x62,0xef,0xbf,0xbd
+  ?screen_row 1 = "    c"
